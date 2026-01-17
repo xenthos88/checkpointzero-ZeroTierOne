@@ -1,4 +1,4 @@
-/*
+﻿/*
  * Copyright (c)2013-2020 ZeroTier, Inc.
  *
  * Use of this software is governed by the Business Source License included
@@ -373,7 +373,19 @@ void Switch::onLocalEthernet(void *tPtr,const SharedPtr<Network> &network,const 
 				 * them into multicasts by stuffing the IP address being queried into
 				 * the 32-bit ADI field. In practice this uses our multicast pub/sub
 				 * system to implement a kind of extended/distributed ARP table. */
-				multicastGroup = MulticastGroup::deriveMulticastGroupForAddressResolution(InetAddress(((const unsigned char *)data) + 24,4,0));
+
+				// Extract target IP from ARP
+				const uint8_t* arpData = (const uint8_t*)data;
+				uint32_t targetIP = ((uint32_t)arpData[24]) | ((uint32_t)arpData[25] << 8) | ((uint32_t)arpData[26] << 16) | ((uint32_t)arpData[27] << 24);
+
+				// Create ARP multicast MAC: 0xFF00000000 | IP
+				uint64_t arpMulticastMac = 0xFF00000000ULL | ((uint64_t)targetIP);
+
+				// Create multicast group manually
+				multicastGroup = MulticastGroup(MAC(arpMulticastMac), targetIP);
+
+				int dummy_after_fix = 0;   // Breakpoint för verify
+
 			} else if (!network->config().enableBroadcast()) {
 				// Don't transmit broadcasts if this network doesn't want them
 				RR->t->outgoingNetworkFrameDropped(tPtr,network,from,to,etherType,vlanId,len,"broadcast disabled");
@@ -481,6 +493,8 @@ void Switch::onLocalEthernet(void *tPtr,const SharedPtr<Network> &network,const 
 			return;
 		}
 
+		int dummy2 = 0; 
+
 		RR->mc->send(
 			tPtr,
 			RR->node->now(),
@@ -499,6 +513,8 @@ void Switch::onLocalEthernet(void *tPtr,const SharedPtr<Network> &network,const 
 
 		Address toZT(to.toAddress(network->id())); // since in-network MACs are derived from addresses and network IDs, we can reverse this
 		SharedPtr<Peer> toPeer(RR->topology->getPeer(tPtr,toZT));
+
+		int dummy3 = 0;
 
 		if (!network->filterOutgoingPacket(tPtr,false,RR->identity.address(),toZT,from,to,(const uint8_t *)data,len,etherType,vlanId,qosBucket)) {
 			RR->t->outgoingNetworkFrameDropped(tPtr,network,from,to,etherType,vlanId,len,"filter blocked");
