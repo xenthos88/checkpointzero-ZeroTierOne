@@ -384,8 +384,6 @@ void Switch::onLocalEthernet(void *tPtr,const SharedPtr<Network> &network,const 
 				// Create multicast group manually
 				multicastGroup = MulticastGroup(MAC(arpMulticastMac), targetIP);
 
-				int dummy_after_fix = 0;   // Breakpoint för verify
-
 			} else if (!network->config().enableBroadcast()) {
 				// Don't transmit broadcasts if this network doesn't want them
 				RR->t->outgoingNetworkFrameDropped(tPtr,network,from,to,etherType,vlanId,len,"broadcast disabled");
