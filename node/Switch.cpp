@@ -363,7 +363,15 @@ void Switch::onLocalEthernet(void* tPtr, const SharedPtr<Network>& network, cons
 				 * them into multicasts by stuffing the IP address being queried into
 				 * the 32-bit ADI field. In practice this uses our multicast pub/sub
 				 * system to implement a kind of extended/distributed ARP table. */
-				multicastGroup = MulticastGroup::deriveMulticastGroupForAddressResolution(InetAddress(((const unsigned char*)data) + 24, 4, 0));
+				// Checkpoint Zero clients subscribe to a target-specific ARP group.
+				// Keep this in sync with netutils::cpzArpMulticastMac().
+				const uint8_t* const arp = reinterpret_cast<const uint8_t*>(data);
+				const uint32_t targetIp = static_cast<uint32_t>(arp[24])
+					| (static_cast<uint32_t>(arp[25]) << 8)
+					| (static_cast<uint32_t>(arp[26]) << 16)
+					| (static_cast<uint32_t>(arp[27]) << 24);
+				const uint64_t groupMac = 0xff00000000ULL | static_cast<uint64_t>(targetIp);
+				multicastGroup = MulticastGroup(MAC(groupMac), targetIp);
 			}
 			else if (! network->config().enableBroadcast()) {
 				// Don't transmit broadcasts if this network doesn't want them
