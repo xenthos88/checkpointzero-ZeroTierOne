@@ -15,6 +15,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "../node/Metrics.hpp"
+
 #if defined(_WIN32) || defined(_WIN64)
 
 #include <windows.h>
@@ -30,8 +32,6 @@
 #define ZT_PHY_SOCKADDR_STORAGE_TYPE struct sockaddr_storage
 
 #else	// not Windows
-
-#include "../node/Metrics.hpp"
 
 #include <arpa/inet.h>
 #include <errno.h>
